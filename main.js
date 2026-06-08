@@ -1,96 +1,163 @@
-// main.js - Three.js 3D Car implementation
-const container = document.getElementById('3d-container');
+document.addEventListener('DOMContentLoaded', () => {
+    // Select all elements that should animate on scroll
+    const hiddenElements = document.querySelectorAll('.service-card, .feature-card, .trust-card, .section-title, .section-subtitle');
 
-// Scene setup
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 1.5, 9); // Adjusted camera distance
+    // Create an Intersection Observer
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('active');
+            }
+        });
+    }, {
+        threshold: 0.1,
+        rootMargin: "0px 0px -50px 0px"
+    });
 
-const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // optimize for high DPI
-// Important for realistic lighting
-renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
-container.appendChild(renderer.domElement);
+    hiddenElements.forEach((el) => {
+        el.classList.add('reveal');
+        observer.observe(el);
+    });
 
-// Lighting
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
-scene.add(ambientLight);
+    /* --- PREMIUM INTERACTIONS --- */
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 1);
-dirLight.position.set(5, 5, 5);
-scene.add(dirLight);
-
-// The blue accent light
-const blueLight = new THREE.PointLight(0x2c64e3, 3, 15);
-blueLight.position.set(-2, 2, 3);
-scene.add(blueLight);
-
-const backLight = new THREE.DirectionalLight(0xffffff, 0.5);
-backLight.position.set(-5, 5, -5);
-scene.add(backLight);
-
-let car;
-const gltfLoader = new THREE.GLTFLoader();
-
-gltfLoader.load('bmw_g20_330i.glb', (gltf) => {
-    car = gltf.scene;
+    // 1. Custom Cursor
+    const cursorDot = document.querySelector('[data-cursor-dot]');
+    const cursorOutline = document.querySelector('[data-cursor-outline]');
     
-    // Auto-scale and center the model to fit perfectly in view
-    const box = new THREE.Box3().setFromObject(car);
-    const center = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
+    window.addEventListener('mousemove', (e) => {
+        const posX = e.clientX;
+        const posY = e.clientY;
+
+        cursorDot.style.left = `${posX}px`;
+        cursorDot.style.top = `${posY}px`;
+
+        cursorOutline.animate({
+            left: `${posX}px`,
+            top: `${posY}px`
+        }, { duration: 500, fill: "forwards" });
+    });
+
+    // 2. Mouse Reactive Background Glow
+    const mouseGlow = document.querySelector('[data-mouse-glow]');
     
-    const maxDim = Math.max(size.x, size.y, size.z);
-    const targetSize = 9.0; // Make it quite large to span the side
-    const scale = targetSize / maxDim;
-    car.scale.set(scale, scale, scale);
+    window.addEventListener('mousemove', (e) => {
+        if(mouseGlow) {
+            const posX = e.clientX;
+            const posY = e.clientY;
+            mouseGlow.animate({
+                left: `${posX}px`,
+                top: `${posY}px`
+            }, { duration: 3000, fill: "forwards" }); // Slower tracking for smooth aurora effect
+        }
+    });
 
-    // Offset the car heavily to the right so only the front half is visible
-    car.position.x = (-center.x * scale) + 6.5; 
-    car.position.y = (-box.min.y * scale) - 3.0; // Lower it to fit nicely below/behind text
-    car.position.z = -center.z * scale;
+    // 3. Magnetic Buttons
+    const magnets = document.querySelectorAll('.cta-btn, .outline-btn');
     
-    // Front pointing left (driving into the screen from the right)
-    car.rotation.y = -Math.PI / 2 + 0.15;
+    magnets.forEach((magnet) => {
+        magnet.addEventListener('mousemove', (e) => {
+            const position = magnet.getBoundingClientRect();
+            const x = e.clientX - position.left - position.width / 2;
+            const y = e.clientY - position.top - position.height / 2;
 
-    scene.add(car);
-}, undefined, (error) => {
-    console.error('Error loading the 3D model:', error);
-});
+            magnet.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+        });
 
-// Track scroll position for tied animation
-let scrollY = window.scrollY;
-window.addEventListener('scroll', () => {
-    scrollY = window.scrollY;
-});
+        magnet.addEventListener('mouseout', (e) => {
+            magnet.style.transform = `translate(0px, 0px)`;
+        });
+    });
 
-// Base rotation
-const baseRotationY = -Math.PI / 2 + 0.15;
-
-// Animation Loop
-const animate = () => {
-    requestAnimationFrame(animate);
+    // 4. Vanilla 3D Tilt Effect
+    const tiltElements = document.querySelectorAll('.tilt-effect');
     
-    // Tie rotation directly to scroll position
-    if(car) {
-        // Rotate the car slightly as the user scrolls down
-        const scrollRotation = scrollY * 0.002;
-        car.rotation.y = baseRotationY + scrollRotation;
+    tiltElements.forEach(el => {
+        el.addEventListener('mousemove', (e) => {
+            const rect = el.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const multiplier = 20; // Max rotation
+            const xRotation = multiplier * ((y - rect.height / 2) / rect.height);
+            const yRotation = -multiplier * ((x - rect.width / 2) / rect.width);
+            
+            el.style.transform = `perspective(1000px) scale(1.02) rotateX(${xRotation}deg) rotateY(${yRotation}deg)`;
+        });
+
+        el.addEventListener('mouseout', () => {
+            el.style.transform = `perspective(1000px) scale(1) rotateX(0) rotateY(0)`;
+        });
+    });
+
+    // 5. Sequential Stages Highlight
+    const stagesGrid = document.querySelector('.stages-grid');
+    if (stagesGrid) {
+        const stages = stagesGrid.querySelectorAll('.stage-step');
+        
+        const stagesObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    stagesGrid.classList.add('auto-highlighting');
+                    
+                    let delay = 500; // wait 0.5s after scroll
+                    stages.forEach((stage, index) => {
+                        setTimeout(() => {
+                            // Remove highlight from all
+                            stages.forEach(s => s.classList.remove('auto-highlight'));
+                            // Add highlight to current
+                            stage.classList.add('auto-highlight');
+                            
+                            // Clean up after the last stage completes
+                            if (index === stages.length - 1) {
+                                setTimeout(() => {
+                                    stage.classList.remove('auto-highlight');
+                                    stagesGrid.classList.remove('auto-highlighting');
+                                }, 1000);
+                            }
+                        }, delay);
+                        delay += 800; // 0.8s per card
+                    });
+                    
+                    stagesObserver.unobserve(stagesGrid); // Only run once
+                }
+            });
+        }, { threshold: 0.5 });
+        
+        stagesObserver.observe(stagesGrid);
     }
 
-    renderer.render(scene, camera);
-};
-
-animate();
-
-// Handle Window Resize
-window.addEventListener('resize', () => {
-    const width = container.clientWidth;
-    const height = container.clientHeight;
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    renderer.setSize(width, height);
+    // 6. Sequential Features Highlight
+    const featuresGrid = document.querySelector('.features-grid');
+    if (featuresGrid) {
+        const features = featuresGrid.querySelectorAll('.feature-card');
+        
+        const featuresObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    featuresGrid.classList.add('auto-highlighting');
+                    
+                    let delay = 300; 
+                    features.forEach((feature, index) => {
+                        setTimeout(() => {
+                            features.forEach(f => f.classList.remove('auto-highlight'));
+                            feature.classList.add('auto-highlight');
+                            
+                            if (index === features.length - 1) {
+                                setTimeout(() => {
+                                    feature.classList.remove('auto-highlight');
+                                    featuresGrid.classList.remove('auto-highlighting');
+                                }, 1000);
+                            }
+                        }, delay);
+                        delay += 800; 
+                    });
+                    
+                    featuresObserver.unobserve(featuresGrid);
+                }
+            });
+        }, { threshold: 0.4 });
+        
+        featuresObserver.observe(featuresGrid);
+    }
 });
